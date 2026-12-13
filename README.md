@@ -45,7 +45,7 @@ Moving a call over:
 |---|---|
 | `Authorization: Bearer re_…` | `Authorization: Bearer mk_…` (or `x-api-key`) |
 | `Idempotency-Key` header | Same header, 24-hour replay window |
-| `from` | Not in the body: the sender address belongs to the SMTP configuration the API key is linked to |
+| `from` | Not in the body: the sender address **and its display name** belong to the SMTP configuration the API key is linked to (see [Sender name](#sender-name)) |
 | `to` (string or array) | One address per request |
 | `subject`, `html`, `text` | Same names; `text` and `html` are both required |
 | `attachments` (`filename`, `content`, `content_type`) | Same shape; `path` (a URL to fetch) is refused |
@@ -195,6 +195,15 @@ This is a **single-instance** set-up: not the scalable Cloudflare deployment, an
 The SMTP form offers presets (Zoho Mail, Gmail / Google Workspace, Microsoft 365, Resend, SendGrid, Mailgun, Cloudflare Email Service) that fill the hostname, port and security, and say what the form cannot guess (app password, `apikey` user name...). A pasted URL (`https://smtp.zoho.com:587/`) is cleaned into a hostname and a port. Port and TLS mode (`tls` or `starttls`) belong to each configuration; port 25 is rejected. Credentials can be checked before saving, and a saved configuration can send a test email, attachments included, from the dashboard.
 
 **Cloudflare Email Service** (`smtp.mx.cloudflare.net`): a Worker cannot open an SMTP socket to it, so such a configuration is sent through the Worker's `send_email` binding (`EMAIL`), and its user name and password are not used. The sender address must use a domain onboarded to Cloudflare Email Sending.
+
+### Sender name
+
+Each SMTP configuration carries an optional **display name** next to its address, set in the same form and encrypted at rest like the rest of the configuration. One MakiSend instance serves several products, one configuration each, so the name belongs to the configuration and never to a message: nothing in `POST /send-email` can change it.
+
+- **What goes out.** With a name, the `From` header is `Nom <adresse>`; without one, it is the bare address, exactly as before the field existed — a configuration that was never given a name keeps sending the same header.
+- **How it is encoded.** MakiSend hands nodemailer an address object, never a pre-formatted string, so the name is quoted and **RFC 2047** encoded by the composer: `L'équipe Ludi Lyfe` travels as `=?UTF-8?Q?L=27=C3=A9quipe_Ludi_Lyfe?=` — a 7-bit header, folded over several lines when the name is long. A line break in a name is refused by the API (`400`) and folded to a space before a header is ever written.
+- **What the providers do with it.** Over SMTP, `From` is written by MakiSend and the relay transmits the message as given; the name is part of that header, and a provider that accepts the sender address has no reason to touch it. Two providers document the name explicitly: **ZeptoMail** takes `from: { address, name }` and its SMTP page announces no rewrite of `From`, and **Cloudflare Email Service** takes `{ name, email }` on the `send_email` binding (MakiSend passes it that way). Other providers were not checked against their own documentation, so no claim is made for them; a provider that rewrites or drops a display name does so on its side, and the message is still delivered.
+- **Where it shows.** The dashboard lists each configuration with its composed sender (`Nom <adresse>`), and the test-send dialog shows the same line as the message's sender.
 
 ---
 

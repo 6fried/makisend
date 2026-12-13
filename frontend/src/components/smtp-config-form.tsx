@@ -29,6 +29,8 @@ export interface SmtpConfigValues {
   smtpSecurity: SmtpSecurity
   smtpUsername: string
   senderEmail: string
+  /** Optional display name; an empty string means "send the bare address". */
+  senderName: string
 }
 
 interface Props {
@@ -57,6 +59,7 @@ export function SmtpConfigForm({ editingId, initial, onSaved, onCancel }: Props)
   const [username, setUsername] = useState(initial.smtpUsername)
   const [password, setPassword] = useState("")
   const [senderEmail, setSenderEmail] = useState(initial.senderEmail)
+  const [senderName, setSenderName] = useState(initial.senderName)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [submitting, setSubmitting] = useState(false)
   const [checking, setChecking] = useState(false)
@@ -103,6 +106,8 @@ export function SmtpConfigForm({ editingId, initial, onSaved, onCancel }: Props)
     smtpSecurity: security,
     smtpUsername: username.trim(),
     senderEmail: senderEmail.trim(),
+    // Always sent: blank is how an existing name is removed.
+    senderName: senderName.trim(),
     ...(password ? { smtpPassword: password } : {}),
   })
 
@@ -286,6 +291,25 @@ export function SmtpConfigForm({ editingId, initial, onSaved, onCancel }: Props)
           ) : (
             <FieldDescription className="text-xs leading-snug sm:text-sm">
               {t("smtp.senderEmailHelp")}
+            </FieldDescription>
+          )}
+        </Field>
+
+        <Field data-invalid={!!errors.senderName}>
+          <FieldLabel htmlFor="senderName">{t("smtp.senderName")}</FieldLabel>
+          <Input
+            id="senderName"
+            placeholder={t("smtp.senderNamePlaceholder")}
+            autoComplete="off"
+            value={senderName}
+            onChange={(e) => setSenderName(e.target.value)}
+            aria-invalid={!!errors.senderName}
+          />
+          {errors.senderName ? (
+            <FieldError>{errors.senderName}</FieldError>
+          ) : (
+            <FieldDescription className="text-xs leading-snug sm:text-sm">
+              {t("smtp.senderNameHelp")}
             </FieldDescription>
           )}
         </Field>

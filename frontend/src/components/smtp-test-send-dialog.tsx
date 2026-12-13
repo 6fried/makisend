@@ -13,12 +13,12 @@ import {
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { fetchApi } from "@/lib/api"
 import { useTranslation } from "@/i18n"
-import { isSendResult, type SendResult } from "@/lib/smtp-form"
+import { isSendResult, senderLabel, type SendResult } from "@/lib/smtp-form"
 import { attachmentProblem, formatSize, MAX_ATTACHMENTS, toAttachmentPayload, type LocalizedMessage } from "@/lib/attachments"
 
 interface Props {
   /** The saved configuration to send with; null closes the dialog. */
-  config: { id: string; smtpHostname: string; senderEmail: string } | null
+  config: { id: string; smtpHostname: string; senderEmail: string; senderName?: string | null } | null
   onClose: () => void
 }
 
@@ -105,7 +105,7 @@ function TestSendForm({ config, onClose }: { config: NonNullable<Props["config"]
       <FieldGroup className="max-h-[calc(85dvh-15rem)] overflow-y-auto py-1 pr-1 pb-3 gap-1.5 sm:gap-2">
         <Field>
           <FieldLabel htmlFor="test-from">{t("smtp.testFrom")}</FieldLabel>
-          <Input id="test-from" value={config.senderEmail} readOnly disabled />
+          <Input id="test-from" value={senderLabel(config)} readOnly disabled />
           <FieldDescription className="text-xs leading-snug sm:text-sm">
             {t("smtp.testFromHelp")}
           </FieldDescription>

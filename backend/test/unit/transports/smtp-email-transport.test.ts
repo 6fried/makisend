@@ -82,6 +82,35 @@ describe("SmtpEmailTransport", () => {
     });
   });
 
+  it("sends the bare address when the configuration has no display name", async () => {
+    const transport = new SmtpEmailTransport({ ...config, senderName: null });
+
+    await transport.send(email);
+
+    // Not "sender@example.com" formatted, not an empty-name object: exactly the old header.
+    expect(mockSendMail.mock.calls[0][0].from).toBe(config.senderEmail);
+  });
+
+  it("sends `Nom <adresse>` when the configuration carries a name", async () => {
+    const transport = new SmtpEmailTransport({ ...config, senderName: "L'équipe Ludi Lyfe" });
+
+    await transport.send(email);
+
+    // An object, so nodemailer quotes and RFC 2047-encodes the accented name itself.
+    expect(mockSendMail.mock.calls[0][0].from).toEqual({
+      name: "L'équipe Ludi Lyfe",
+      address: config.senderEmail,
+    });
+  });
+
+  it("keeps the bare address when the stored name is only whitespace", async () => {
+    const transport = new SmtpEmailTransport({ ...config, senderName: "   " });
+
+    await transport.send(email);
+
+    expect(mockSendMail.mock.calls[0][0].from).toBe(config.senderEmail);
+  });
+
   it("closes the transport when the send fails, so workerd does not hang", async () => {
     mockSendMail.mockRejectedValue(new Error("SMTP down"));
     const transport = new SmtpEmailTransport(config);

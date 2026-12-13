@@ -89,11 +89,13 @@ export function apiKeyMiddleware(config: Config, auth: any) {
       decryptedSmtpPassword,
       decryptedSmtpHostName,
       decryptedSenderEmail,
+      decryptedSenderName,
     ] = await Promise.all([
       decrypt(record.smtpUsername, config.aesKey),
       decrypt(record.smtpPassword, config.aesKey),
       decrypt(record.smtpHostname, config.aesKey),
       decrypt(record.senderEmail, config.aesKey),
+      record.senderName ? decrypt(record.senderName, config.aesKey) : Promise.resolve(null),
     ]);
 
     c.set("smtpConfig", {
@@ -103,6 +105,7 @@ export function apiKeyMiddleware(config: Config, auth: any) {
       smtpPort: record.smtpPort,
       smtpSecurity: record.smtpSecurity,
       senderEmail: decryptedSenderEmail,
+      senderName: decryptedSenderName,
     });
     c.set("userId", userResult[0].id);
     c.set("userConfig", { userId: userResult[0].id });

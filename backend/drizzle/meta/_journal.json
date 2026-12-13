@@ -57,6 +57,13 @@
       "when": 1794623315317,
       "tag": "0007_last_leo",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797179420644,
+      "tag": "0008_bright_chimera",
+      "breakpoints": true
     }
   ]
 }

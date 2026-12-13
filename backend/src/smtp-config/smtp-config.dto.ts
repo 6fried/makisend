@@ -2,10 +2,12 @@ import { z } from "zod";
 import { AttachmentsDto } from "@/send-email/attachments";
 import {
   MAX_EMAIL_LENGTH,
+  MAX_SENDER_NAME_LENGTH,
   MAX_SMTP_PASSWORD_LENGTH,
   MAX_SMTP_USERNAME_LENGTH,
   MAX_SUBJECT_LENGTH,
   MAX_TEXT_LENGTH,
+  hasLineBreak,
 } from "@/core/validation";
 import {
   DEFAULT_SMTP_PORT,
@@ -48,6 +50,21 @@ const senderEmail = z
     message: `Sender email must be at most ${MAX_EMAIL_LENGTH} characters.`,
   });
 
+/**
+ * The display name shown beside the address. Optional, and an empty value is
+ * meaningful: it removes a name on update. A line break is refused here, before
+ * it could reach a header.
+ */
+const senderName = z
+  .string()
+  .trim()
+  .max(MAX_SENDER_NAME_LENGTH, {
+    message: `The sender name must be at most ${MAX_SENDER_NAME_LENGTH} characters.`,
+  })
+  .refine((value) => !hasLineBreak(value), {
+    message: "The sender name cannot contain a line break.",
+  });
+
 export const CreateSmtpConfigDto = z
   .object({
     smtpHostname: smtpHostname("SMTP hostname is required."),
@@ -68,6 +85,7 @@ export const CreateSmtpConfigDto = z
         message: `SMTP password must be at most ${MAX_SMTP_PASSWORD_LENGTH} characters.`,
       }),
     senderEmail,
+    senderName: senderName.optional(),
   })
   .strict()
   .transform((dto) => ({
@@ -99,6 +117,7 @@ export const UpdateSmtpConfigDto = z
       })
       .optional(),
     senderEmail: senderEmail.optional(),
+    senderName: senderName.optional(),
     isActive: z.boolean().optional(),
   })
   .strict();

@@ -2,22 +2,25 @@ import type { Transporter } from "nodemailer";
 import type { SmtpConfig } from "@/config/config";
 import { createSmtpTransport } from "@/smtp-config/smtp-connection";
 import { toNodemailerMailboxes } from "@/send-email/mailboxes";
+import { nodemailerFrom, type SenderIdentity } from "@/send-email/sender";
 import type { EmailInput, EmailSendResult, IEmailTransport } from "@/send-email/send-email.types";
 
 export class SmtpEmailTransport implements IEmailTransport {
   private readonly transporter: Transporter;
-  private readonly senderEmail: string;
+  private readonly sender: SenderIdentity;
 
   /** `options` exists for tests against a self-signed server; production never passes it. */
   constructor(smtpConfig: SmtpConfig, options?: { rejectUnauthorized?: boolean }) {
-    this.senderEmail = smtpConfig.senderEmail;
+    this.sender = { senderEmail: smtpConfig.senderEmail, senderName: smtpConfig.senderName };
     this.transporter = options ? createSmtpTransport(smtpConfig, options) : createSmtpTransport(smtpConfig);
   }
 
   async send(input: EmailInput): Promise<EmailSendResult> {
     try {
       const info = await this.transporter.sendMail({
-        from: this.senderEmail,
+        // `{ name, address }` when the configuration carries a name, the bare address otherwise:
+        // nodemailer quotes and RFC 2047-encodes the name itself ("L'équipe Ludi Lyfe" survives).
+        from: nodemailerFrom(this.sender),
         to: input.to,
         // Objects, not "Name <address>" strings: nodemailer does its own header
         // quoting, and a pre-formatted string would bypass it.

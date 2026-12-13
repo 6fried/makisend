@@ -111,6 +111,24 @@ describe("CloudflareEmailTransport", () => {
     const transport = new CloudflareEmailTransport(undefined, "noreply@getitaja.com");
     await expect(transport.send({ to: "a@b.co", subject: "s", text: "t", html: "h" })).rejects.toThrow(/binding/);
   });
+
+  it("C2 the display name travels in the binding's own address shape", async () => {
+    const binding = new RecordingBinding();
+    const transport = new CloudflareEmailTransport(binding, "noreply@getitaja.com", "L'équipe Ludi Lyfe");
+
+    await transport.send({ to: "dest@example.com", subject: "Hi", text: "plain", html: "<p>rich</p>" });
+
+    expect(binding.sent[0].from).toEqual({ name: "L'équipe Ludi Lyfe", email: "noreply@getitaja.com" });
+  });
+
+  it("C2 a configuration with no name still sends the bare address", async () => {
+    const binding = new RecordingBinding();
+    const transport = new CloudflareEmailTransport(binding, "noreply@getitaja.com", null);
+
+    await transport.send({ to: "dest@example.com", subject: "Hi", text: "plain", html: "<p>rich</p>" });
+
+    expect(binding.sent[0].from).toBe("noreply@getitaja.com");
+  });
 });
 
 describe("check and test send", () => {
@@ -126,6 +144,17 @@ describe("check and test send", () => {
     const result = await sendTestViaCloudflare(binding, "noreply@getitaja.com", { to: "dest@example.com", subject: "Probe", text: "x" });
     expect(result).toEqual({ ok: true, messageId: "<cf-message-id@example.com>" });
     expect(binding.sent[0]?.from).toBe("noreply@getitaja.com");
+  });
+
+  it("C2 a test send carries the configuration's display name", async () => {
+    const binding = new RecordingBinding();
+    await sendTestViaCloudflare(
+      binding,
+      "noreply@getitaja.com",
+      { to: "dest@example.com", subject: "Probe", text: "x" },
+      "L'équipe Ludi Lyfe",
+    );
+    expect(binding.sent[0]?.from).toEqual({ name: "L'équipe Ludi Lyfe", email: "noreply@getitaja.com" });
   });
 
   it("C2 a test send through the binding keeps its attachments", async () => {

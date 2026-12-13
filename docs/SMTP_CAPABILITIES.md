@@ -67,3 +67,30 @@ made).
 - For the unchecked providers, the honest message is generic: "MakiSend sends
   this through your provider; if it refuses extra recipients, the send fails and
   the log says so."
+
+## The sender display name
+
+The display name is not one of the three fields, but it answers the same
+question — what a provider may do to what MakiSend wrote — so it is recorded
+here on the same terms.
+
+MakiSend composes `From: Nom <adresse>` from the configuration's
+`sender_name`, encoded in **RFC 2047** (7-bit) by nodemailer. Over SMTP that
+header is what the relay receives; the name is not a separate field a provider
+can drop without rewriting the header, and a provider that accepts the address
+has no documented reason to rewrite it.
+
+Two providers were checked, on **2026-11-14** and **2026-12-13**:
+
+| Provider | Display name | Notes | Source |
+|---|---|---|---|
+| ZeptoMail (Zoho CPaaS) | yes | The send API documents `from` as `{ address (required), name (optional display name) }`; the SMTP page announces no rewrite of `From`. Its official plugins expose a "From name" setting. | [send API](https://www.zoho.com/cpaas/help/api/email-sending.html), [SMTP](https://www.zoho.com/cpaas/help/smtp-home.html) |
+| Cloudflare Email Service | yes | MakiSend passes the binding `from: { name, email }`; the `send_email` binding documents that address shape. | [Workers API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/) |
+
+Every other provider is a `—`: not checked, so no claim is made. A provider that
+rewrites or drops the display name does it on its side, after accepting the
+message; the delivery itself is not affected.
+
+One more rule holds for all of them: a name containing a line break is refused
+with a `400` before it reaches a header, and folded to a space by the sender if
+it ever slipped past validation. A display name can never add a header.

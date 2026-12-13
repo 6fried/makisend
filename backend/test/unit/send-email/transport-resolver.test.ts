@@ -19,7 +19,13 @@ describe("SMTP transport resolution", () => {
   let mf: Miniflare;
   let env: Bindings;
 
-  async function insertConfig(id: string, isActive: boolean, port = 465, host = "smtp.example.com") {
+  async function insertConfig(
+    id: string,
+    isActive: boolean,
+    port = 465,
+    host = "smtp.example.com",
+    senderName: string | null = null,
+  ) {
     const db = createDatabase(env.makisend_db);
     await db.insert(smtpConfig).values({
       id,
@@ -30,6 +36,7 @@ describe("SMTP transport resolution", () => {
       smtpUsername: await encrypt("user@example.com", AES_KEY),
       smtpPassword: await encrypt("secret", AES_KEY),
       senderEmail: await encrypt("sender@example.com", AES_KEY),
+      senderName: senderName === null ? null : await encrypt(senderName, AES_KEY),
       isActive,
     });
   }
@@ -104,6 +111,21 @@ describe("SMTP transport resolution", () => {
       smtpUsername: "user@example.com",
       smtpPassword: "secret",
       senderEmail: "sender@example.com",
+      senderName: null,
     });
+  });
+
+  it("hands the transport the configuration's decrypted display name", async () => {
+    await insertConfig("named-config", true, 465, "smtp.example.com", "L'équipe Ludi Lyfe");
+    const record = await findSmtpRecord(env, "named-config");
+
+    await expect(decryptSmtpRecord(env, record!)).resolves.toMatchObject({
+      senderEmail: "sender@example.com",
+      senderName: "L'équipe Ludi Lyfe",
+    });
+
+    // The transport built from that row carries the name into the From header.
+    const transport = await resolveTransportFor(env, "named-config");
+    expect(transport).toBeInstanceOf(SmtpEmailTransport);
   });
 });

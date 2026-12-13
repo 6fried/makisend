@@ -1,5 +1,6 @@
 import type { SmtpCheckResult, SmtpSendResult, TestEmail } from "@/smtp-config/smtp-connection";
 import { toCloudflareMailboxes } from "./mailboxes";
+import { cloudflareFrom } from "./sender";
 import type { EmailInput, EmailSendResult, IEmailTransport } from "./send-email.types";
 
 /**
@@ -11,12 +12,14 @@ export class CloudflareEmailTransport implements IEmailTransport {
   constructor(
     private readonly binding: SendEmail | undefined,
     private readonly senderEmail: string,
+    /** The configuration's display name, or nothing: `from` is then the bare address. */
+    private readonly senderName?: string | null,
   ) {}
 
   async send(input: EmailInput): Promise<EmailSendResult> {
     if (!this.binding) throw new Error("The EMAIL (send_email) binding is not configured on this Worker");
     const { messageId } = await this.binding.send({
-      from: this.senderEmail,
+      from: cloudflareFrom({ senderEmail: this.senderEmail, senderName: this.senderName }),
       to: input.to,
       ...(input.cc && input.cc.length > 0 ? { cc: toCloudflareMailboxes(input.cc) } : {}),
       ...(input.bcc && input.bcc.length > 0 ? { bcc: toCloudflareMailboxes(input.bcc) } : {}),
@@ -65,11 +68,12 @@ export async function sendTestViaCloudflare(
   binding: SendEmail | undefined,
   senderEmail: string,
   email: TestEmail,
+  senderName?: string | null,
 ): Promise<SmtpSendResult> {
   const missing = checkCloudflareEmail(binding);
   if (!missing.ok) return missing;
   try {
-    const { messageId } = await new CloudflareEmailTransport(binding, senderEmail).send({ ...email, html: "" });
+    const { messageId } = await new CloudflareEmailTransport(binding, senderEmail, senderName).send({ ...email, html: "" });
     return { ok: true, messageId };
   } catch (err) {
     const detail = err instanceof Error ? oneLine(err.message) : "";

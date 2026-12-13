@@ -808,6 +808,7 @@ export const openApiDocument = {
           "smtpSecurity",
           "smtpUsername",
           "senderEmail",
+          "senderName",
           "isActive",
           "lastCheckAt",
           "lastCheckOk",
@@ -827,6 +828,11 @@ export const openApiDocument = {
           },
           smtpUsername: { type: "string", description: "Decrypted SMTP username." },
           senderEmail: { type: "string", format: "email" },
+          senderName: {
+            type: ["string", "null"],
+            description:
+              "Decrypted display name sent with the address in the `From` header, or null when the configuration has none.",
+          },
           isActive: { type: "boolean" },
           lastCheckAt: {
             type: ["string", "null"],

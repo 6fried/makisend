@@ -140,18 +140,27 @@ export function cleanHostname(raw: string): CleanedHostname {
   return { hostname: value.replace(/\.$/, "") }
 }
 
-export type FieldErrors = Partial<Record<"smtpHostname" | "smtpPort" | "smtpSecurity" | "smtpUsername" | "smtpPassword" | "senderEmail", string>>
+export type FieldErrors = Partial<Record<"smtpHostname" | "smtpPort" | "smtpSecurity" | "smtpUsername" | "smtpPassword" | "senderEmail" | "senderName", string>>
 
 /** The API's 400 body: `{ error, details: { fieldErrors: { field: string[] } } }` -> one message per field. */
 export function fieldErrorsFrom(body: unknown): FieldErrors {
   const raw = (body as { details?: { fieldErrors?: Record<string, string[] | undefined> } } | null)?.details?.fieldErrors
   if (!raw) return {}
   const out: FieldErrors = {}
-  for (const key of ["smtpHostname", "smtpPort", "smtpSecurity", "smtpUsername", "smtpPassword", "senderEmail"] as const) {
+  for (const key of ["smtpHostname", "smtpPort", "smtpSecurity", "smtpUsername", "smtpPassword", "senderEmail", "senderName"] as const) {
     const first = raw[key]?.[0]
     if (first) out[key] = first
   }
   return out
+}
+
+/**
+ * The sender as a person reads it: `Nom <adresse>` when the configuration carries a name, the
+ * bare address otherwise — the same composition the server uses in the `From` header.
+ */
+export function senderLabel(config: { senderEmail: string; senderName?: string | null }): string {
+  const name = (config.senderName ?? "").replace(/[\r\n]+/g, " ").trim()
+  return name ? `${name} <${config.senderEmail}>` : config.senderEmail
 }
 
 /** The connection check's answer. `ok: false` always carries the reason and what to do. */

@@ -4,6 +4,7 @@ import * as nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
 import type { SmtpConfig } from "@/config/config";
 import type { EmailAttachment } from "@/send-email/attachments";
+import { nodemailerFrom } from "@/send-email/sender";
 import { pinoLogger } from "@/core/logger";
 import { DEFAULT_SMTP_PORT, type SmtpSecurity } from "./smtp-host";
 
@@ -252,7 +253,10 @@ export interface TestEmail {
 export type SmtpSendResult = { ok: true; messageId: string } | Extract<SmtpCheckResult, { ok: false }>;
 
 export async function sendTestEmail(
-  smtp: Pick<SmtpConfig, "smtpHostName" | "smtpUsername" | "smtpPassword" | "smtpPort" | "smtpSecurity" | "senderEmail">,
+  smtp: Pick<
+    SmtpConfig,
+    "smtpHostName" | "smtpUsername" | "smtpPassword" | "smtpPort" | "smtpSecurity" | "senderEmail" | "senderName"
+  >,
   email: TestEmail,
   options: { rejectUnauthorized?: boolean } = {},
 ): Promise<SmtpSendResult> {
@@ -260,7 +264,7 @@ export async function sendTestEmail(
   const port = smtp.smtpPort ?? DEFAULT_SMTP_PORT;
   try {
     const info = await transporter.sendMail({
-      from: smtp.senderEmail,
+      from: nodemailerFrom({ senderEmail: smtp.senderEmail, senderName: smtp.senderName }),
       to: email.to,
       subject: email.subject,
       text: email.text,

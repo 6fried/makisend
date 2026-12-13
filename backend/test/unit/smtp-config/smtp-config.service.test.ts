@@ -36,6 +36,7 @@ const mockConfig: SmtpConfigRecord = {
   smtpUsername: "encrypted_user",
   smtpPassword: "encrypted_pass",
   senderEmail: "encrypted_sender",
+  senderName: null,
   isActive: true,
   lastCheckAt: null,
   lastCheckOk: null,
@@ -145,8 +146,42 @@ describe("SmtpConfigService", () => {
         smtpUsername: "encrypted_value",
         smtpPassword: "encrypted_value",
         senderEmail: "encrypted_value",
+        senderName: null,
       });
       expect(result).toEqual(decryptedConfig);
+    });
+
+    it("stores the display name encrypted, not in clear", async () => {
+      await service.create(USER_ID, {
+        smtpHostname: "smtp.test.com",
+        smtpPort: 465,
+        smtpSecurity: "tls",
+        smtpUsername: "user",
+        smtpPassword: "pass",
+        senderEmail: "test@test.com",
+        senderName: "L'équipe Ludi Lyfe",
+      });
+
+      expect(mockEncryptFn).toHaveBeenCalledWith("L'équipe Ludi Lyfe", TEST_AES_KEY);
+      const [, stored] = (mockRepo.create as ReturnType<typeof vi.fn>).mock.calls[0];
+      expect(stored.senderName).toBe("encrypted_value");
+      expect(stored.senderName).not.toContain("Ludi");
+    });
+
+    it("stores no name when the form sends a blank one", async () => {
+      await service.create(USER_ID, {
+        smtpHostname: "smtp.test.com",
+        smtpPort: 465,
+        smtpSecurity: "tls",
+        smtpUsername: "user",
+        smtpPassword: "pass",
+        senderEmail: "test@test.com",
+        senderName: "   ",
+      });
+
+      expect(mockEncryptFn).toHaveBeenCalledTimes(4);
+      const [, stored] = (mockRepo.create as ReturnType<typeof vi.fn>).mock.calls[0];
+      expect(stored.senderName).toBeNull();
     });
   });
 
@@ -196,6 +231,23 @@ describe("SmtpConfigService", () => {
       await service.update(CONFIG_ID, USER_ID, { smtpSecurity: "tls" });
       expect(mockRepo.update).toHaveBeenCalledWith(CONFIG_ID, { smtpSecurity: "tls" });
     });
+
+    it("encrypts a new display name", async () => {
+      await service.update(CONFIG_ID, USER_ID, { senderName: "L'équipe Ludi Lyfe" });
+
+      expect(mockEncryptFn).toHaveBeenCalledWith("L'équipe Ludi Lyfe", TEST_AES_KEY);
+      expect(mockRepo.update).toHaveBeenCalledWith(CONFIG_ID, { senderName: "encrypted_value" });
+    });
+
+    it("clears the name when it is sent empty, so the address goes out alone again", async () => {
+      await service.update(CONFIG_ID, USER_ID, { senderName: "" });
+      expect(mockRepo.update).toHaveBeenCalledWith(CONFIG_ID, { senderName: null });
+    });
+
+    it("leaves the name untouched when the field is not sent at all", async () => {
+      await service.update(CONFIG_ID, USER_ID, { smtpPort: 587 });
+      expect((mockRepo.update as ReturnType<typeof vi.fn>).mock.calls[0][1]).not.toHaveProperty("senderName");
+    });
   });
 
   describe("connection checks and test sends", () => {
@@ -230,6 +282,7 @@ describe("SmtpConfigService", () => {
         smtpUsername: "decrypted_encrypted_user",
         smtpPassword: "decrypted_encrypted_pass",
         senderEmail: "decrypted_encrypted_sender",
+        senderName: null,
       });
     });
 
@@ -248,6 +301,7 @@ describe("SmtpConfigService", () => {
           smtpUsername: "decrypted_encrypted_user",
           smtpPassword: "decrypted_encrypted_pass",
           senderEmail: "decrypted_encrypted_sender",
+          senderName: null,
         },
         email,
       );

@@ -20,6 +20,7 @@ export class SmtpConfigRepository implements ISmtpConfigRepository {
         smtpUsername: input.smtpUsername,
         smtpPassword: input.smtpPassword,
         senderEmail: input.senderEmail,
+        senderName: input.senderName ?? null,
       });
 
     const result = await this.findById(id);
@@ -75,6 +76,7 @@ export class SmtpConfigRepository implements ISmtpConfigRepository {
       smtpUsername: row.smtpUsername,
       smtpPassword: row.smtpPassword,
       senderEmail: row.senderEmail,
+      senderName: row.senderName ?? null,
       isActive: row.isActive,
       lastCheckAt: row.lastCheckAt,
       lastCheckOk: row.lastCheckOk,

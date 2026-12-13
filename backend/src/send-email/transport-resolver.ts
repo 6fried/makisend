@@ -48,11 +48,13 @@ export async function decryptSmtpRecord(
   env: Bindings,
   record: SmtpConfigRow,
 ): Promise<SmtpConfig> {
-  const [smtpHostName, smtpUsername, smtpPassword, senderEmail] = await Promise.all([
+  const [smtpHostName, smtpUsername, smtpPassword, senderEmail, senderName] = await Promise.all([
     decrypt(record.smtpHostname, resolveEncryptionKeys(env)),
     decrypt(record.smtpUsername, resolveEncryptionKeys(env)),
     decrypt(record.smtpPassword, resolveEncryptionKeys(env)),
     decrypt(record.senderEmail, resolveEncryptionKeys(env)),
+    // A row written before the name existed (or left blank) keeps sending the bare address.
+    record.senderName ? decrypt(record.senderName, resolveEncryptionKeys(env)) : Promise.resolve(null),
   ]);
   return {
     smtpHostName,
@@ -61,6 +63,7 @@ export async function decryptSmtpRecord(
     smtpUsername,
     smtpPassword,
     senderEmail,
+    senderName,
   };
 }
 
@@ -89,7 +92,7 @@ export async function resolveTransportFor(
   const smtpConfig = await decryptSmtpRecord(env, record);
   // A Worker cannot open a socket to Cloudflare Email Service: it goes through the send_email binding.
   if (isCloudflareEmailHost(smtpConfig.smtpHostName)) {
-    return new CloudflareEmailTransport(env.EMAIL, smtpConfig.senderEmail);
+    return new CloudflareEmailTransport(env.EMAIL, smtpConfig.senderEmail, smtpConfig.senderName);
   }
   return new SmtpEmailTransport(smtpConfig);
 }

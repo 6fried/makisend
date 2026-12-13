@@ -7,6 +7,8 @@ export interface SmtpConfigInput {
   smtpUsername: string;
   smtpPassword: string;
   senderEmail: string;
+  /** Optional display name; absent or blank stores NULL (the bare-address behaviour). */
+  senderName?: string | null;
 }
 
 export interface SmtpConfigUpdateInput {
@@ -16,6 +18,8 @@ export interface SmtpConfigUpdateInput {
   smtpUsername?: string;
   smtpPassword?: string;
   senderEmail?: string;
+  /** Absent: untouched. `""` or null: the name is removed. */
+  senderName?: string | null;
   isActive?: boolean;
   lastCheckAt?: Date | null;
   lastCheckOk?: boolean | null;
@@ -31,6 +35,8 @@ export interface SmtpConfigRecord {
   smtpUsername: string;
   smtpPassword: string;
   senderEmail: string;
+  /** Encrypted display name, or NULL when the configuration has none. */
+  senderName: string | null;
   isActive: boolean;
   lastCheckAt: Date | null;
   lastCheckOk: boolean | null;

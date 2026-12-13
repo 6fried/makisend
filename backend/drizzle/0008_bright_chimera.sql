@@ -1,0 +1,1 @@
+ALTER TABLE `smtp_config` ADD `sender_name` text;

@@ -268,6 +268,10 @@ export const smtpConfig = sqliteTable(
     smtpUsername: text("smtpusername").notNull(),
     smtpPassword: text("smtppassword").notNull(),
     senderEmail: text("sender_email").notNull(),
+    // Display name sent beside the address in the `From` header (« L'équipe Ludi
+    // Lyfe »). Encrypted like the rest of the configuration; NULL when the
+    // configuration has none, which keeps the bare-address behaviour.
+    senderName: text("sender_name"),
     isActive: integer("is_active", { mode: "boolean" }).default(true),
     // Written by the scheduled SMTP health check; null until the first run.
     lastCheckAt: integer("last_check_at", { mode: "timestamp_ms" }),

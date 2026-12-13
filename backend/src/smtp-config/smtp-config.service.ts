@@ -44,13 +44,15 @@ export class SmtpConfigService {
   }
 
   private async decryptRecord(record: SmtpConfigRecord): Promise<SmtpConfigRecord> {
-    const [smtpHostname, smtpUsername, smtpPassword, senderEmail] = await Promise.all([
+    const [smtpHostname, smtpUsername, smtpPassword, senderEmail, senderName] = await Promise.all([
       decrypt(record.smtpHostname, this.aesKey),
       decrypt(record.smtpUsername, this.aesKey),
       decrypt(record.smtpPassword, this.aesKey),
       decrypt(record.senderEmail, this.aesKey),
+      // NULL stays NULL: a configuration with no display name is not an empty one.
+      record.senderName ? decrypt(record.senderName, this.aesKey) : Promise.resolve(null),
     ]);
-    return { ...record, smtpHostname, smtpUsername, smtpPassword, senderEmail };
+    return { ...record, smtpHostname, smtpUsername, smtpPassword, senderEmail, senderName };
   }
 
   async findAllByUser(userId: string): Promise<SmtpConfigRecord[]> {
@@ -80,19 +82,29 @@ export class SmtpConfigService {
       smtpUsername: string;
       smtpPassword: string;
       senderEmail: string;
+      senderName?: string | null;
     },
   ): Promise<SmtpConfigRecord> {
     pinoLogger.info(
-      { userId, senderEmail: input.senderEmail, smtpPort: input.smtpPort, smtpSecurity: input.smtpSecurity },
+      {
+        userId,
+        senderEmail: input.senderEmail,
+        hasSenderName: Boolean(input.senderName?.trim()),
+        smtpPort: input.smtpPort,
+        smtpSecurity: input.smtpSecurity,
+      },
       "Creating SMTP config",
     );
 
-    const [encryptedHostname, encryptedUsername, encryptedPassword, encryptedSenderEmail] =
+    const senderName = input.senderName?.trim() || null;
+
+    const [encryptedHostname, encryptedUsername, encryptedPassword, encryptedSenderEmail, encryptedSenderName] =
       await Promise.all([
         encrypt(input.smtpHostname, this.aesKey),
         encrypt(input.smtpUsername, this.aesKey),
         encrypt(input.smtpPassword, this.aesKey),
         encrypt(input.senderEmail, this.aesKey),
+        senderName ? encrypt(senderName, this.aesKey) : Promise.resolve(null),
       ]);
 
     const config = await this.smtpConfigRepo.create(userId, {
@@ -102,6 +114,7 @@ export class SmtpConfigService {
       smtpUsername: encryptedUsername,
       smtpPassword: encryptedPassword,
       senderEmail: encryptedSenderEmail,
+      senderName: encryptedSenderName,
     });
 
     pinoLogger.info({ configId: config.id }, "SMTP config created successfully");
@@ -118,6 +131,7 @@ export class SmtpConfigService {
       smtpUsername?: string;
       smtpPassword?: string;
       senderEmail?: string;
+      senderName?: string | null;
       isActive?: boolean;
     },
   ): Promise<SmtpConfigRecord> {
@@ -131,7 +145,7 @@ export class SmtpConfigService {
       throw new AppError(403, "Not authorized to update this SMTP config");
     }
 
-    const encryptedUpdates: Record<string, string | number | boolean> = {};
+    const encryptedUpdates: Record<string, string | number | boolean | null> = {};
 
     // A new port without an explicit security takes that port's usual mode, so
     // changing 465 to 587 cannot leave an implicit-TLS row on a STARTTLS port.
@@ -153,6 +167,11 @@ export class SmtpConfigService {
     }
     if (updates.senderEmail) {
       encryptedUpdates.senderEmail = await encrypt(updates.senderEmail, this.aesKey);
+    }
+    // Sent but blank: the name is removed, and the address goes out alone again.
+    if (updates.senderName !== undefined) {
+      const senderName = updates.senderName?.trim() || null;
+      encryptedUpdates.senderName = senderName ? await encrypt(senderName, this.aesKey) : null;
     }
     if (updates.isActive !== undefined) {
       encryptedUpdates.isActive = updates.isActive;
@@ -208,7 +227,7 @@ export class SmtpConfigService {
 
     const transport = this.toTransportConfig(config);
     const result = isCloudflareEmailHost(transport.smtpHostName)
-      ? await sendTestViaCloudflare(this.options.emailBinding, transport.senderEmail, email)
+      ? await sendTestViaCloudflare(this.options.emailBinding, transport.senderEmail, email, transport.senderName)
       : await sendTestEmail(transport, email);
 
     if (logs) {
@@ -272,6 +291,7 @@ export class SmtpConfigService {
       smtpUsername: config.smtpUsername,
       smtpPassword: config.smtpPassword,
       senderEmail: config.senderEmail,
+      senderName: config.senderName,
     };
   }
 

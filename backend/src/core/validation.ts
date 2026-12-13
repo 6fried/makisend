@@ -15,6 +15,8 @@ export const MAX_TEMPLATE_EDITOR_JSON_LENGTH = 250_000;
 export const MAX_TEMPLATE_SOURCE_LENGTH = 100_000;
 
 export const MAX_SMTP_HOSTNAME_LENGTH = 253;
+/** A display name in the `From` header, not an address: kept short on purpose. */
+export const MAX_SENDER_NAME_LENGTH = 128;
 export const MAX_SMTP_USERNAME_LENGTH = 320;
 export const MAX_SMTP_PASSWORD_LENGTH = 4_096;
 

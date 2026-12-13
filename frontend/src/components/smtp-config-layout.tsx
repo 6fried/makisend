@@ -35,7 +35,7 @@ import { fetchApi } from "@/lib/api"
 import { useTranslation } from "@/i18n"
 import { SmtpConfigForm, type SmtpConfigValues } from "@/components/smtp-config-form"
 import { SmtpTestSendDialog } from "@/components/smtp-test-send-dialog"
-import { DEFAULT_PORT, type SmtpSecurity } from "@/lib/smtp-form"
+import { DEFAULT_PORT, senderLabel, type SmtpSecurity } from "@/lib/smtp-form"
 
 interface SmtpConfig {
   id: string
@@ -44,6 +44,8 @@ interface SmtpConfig {
   smtpSecurity: SmtpSecurity
   smtpUsername: string
   senderEmail: string
+  /** Null on a configuration that sends the bare address. */
+  senderName: string | null
   isActive: boolean
 }
 
@@ -53,6 +55,7 @@ const EMPTY: SmtpConfigValues = {
   smtpSecurity: "tls",
   smtpUsername: "",
   senderEmail: "",
+  senderName: "",
 }
 
 export function SmtpConfigLayout() {
@@ -100,6 +103,7 @@ export function SmtpConfigLayout() {
       smtpSecurity: config.smtpSecurity,
       smtpUsername: config.smtpUsername,
       senderEmail: config.senderEmail,
+      senderName: config.senderName ?? "",
     })
     setOpen(true)
   }
@@ -189,7 +193,7 @@ export function SmtpConfigLayout() {
                   <ItemContent className="gap-1.5">
                     <ItemTitle className="text-base">{config.smtpHostname}</ItemTitle>
                     <ItemDescription>
-                      {config.senderEmail} · {config.smtpPort} · {config.smtpSecurity === "tls" ? "TLS" : "STARTTLS"}
+                      {senderLabel(config)} · {config.smtpPort} · {config.smtpSecurity === "tls" ? "TLS" : "STARTTLS"}
                     </ItemDescription>
                   </ItemContent>
                   <ItemActions>

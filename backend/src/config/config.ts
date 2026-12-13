@@ -8,6 +8,8 @@ export interface SmtpConfig {
   smtpPort?: number;
   smtpSecurity?: "tls" | "starttls";
   senderEmail: string;
+  /** The display name sent beside the address; absent on a configuration that has none. */
+  senderName?: string | null;
   smtpUsername: string;
   smtpPassword: string;
 }
